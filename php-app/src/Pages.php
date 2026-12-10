@@ -172,7 +172,7 @@ final class Pages
 
         /* Pestaña lateral derecha: se despliega al acercar el cursor al borde */
         echo '<a class="edge-tab" id="edgeTab" href="#como-funciona" aria-label="1 reserva = 1 árbol. Turismo que regenera">';
-        echo '<span class="edge-tab-handle"><span class="ico">🌳</span><span class="vlab">1 reserva = 1 árbol</span></span>';
+        echo '<span class="edge-tab-handle"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><path d="M50 8C32 8 18 22 18 40c0 18 17 38 32 52 15-14 32-34 32-52C82 22 68 8 50 8Z" fill="currentColor"/><path d="M50 20c-12 0-22 10-22 22 0 12 12 24 22 34 10-10 22-22 22-34 0-12-10-22-22-22Z" fill="#ffffff" opacity="0.2"/><path d="M50 30v34M50 44l-9-7M50 56l9-7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.55" fill="none"/><g fill="var(--emerald, #00c9a7)"><circle cx="35" cy="35" r="3.6"/><circle cx="65" cy="45" r="3.6"/><circle cx="50" cy="24" r="3.6"/></g></svg></span>';
         echo '<span class="edge-tab-body"><strong>1 reserva = 1 árbol</strong><small>Turismo que regenera</small></span></a>';
 
         /* ----- Catálogo ----- */
