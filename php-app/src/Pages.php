@@ -8,6 +8,17 @@ final class Pages
         return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     }
 
+    /** Isotipo oficial del manual: hoja/pin Bio Green + nodos Sync Teal. */
+    private static function brandMark(int $size = 26): string
+    {
+        return '<svg viewBox="0 0 100 100" width="' . $size . '" height="' . $size . '" aria-hidden="true" style="display:block">'
+            . '<path d="M50 8C32 8 18 22 18 40c0 18 17 38 32 52 15-14 32-34 32-52C82 22 68 8 50 8Z" fill="currentColor"/>'
+            . '<path d="M50 20c-12 0-22 10-22 22 0 12 12 24 22 34 10-10 22-22 22-34 0-12-10-22-22-22Z" fill="#ffffff" opacity="0.2"/>'
+            . '<path d="M50 30v34M50 44l-9-7M50 56l9-7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.55" fill="none"/>'
+            . '<g fill="var(--emerald, #00c9a7)"><circle cx="35" cy="35" r="3.6"/><circle cx="65" cy="45" r="3.6"/><circle cx="50" cy="24" r="3.6"/></g>'
+            . '</svg>';
+    }
+
     private static function head(string $title, ?array $user = null, string $mode = 'plain', string $announcement = '', array $seo = []): void
     {
         header('Content-Type: text/html; charset=utf-8');
@@ -54,7 +65,7 @@ final class Pages
             echo '<div class="ld">';
             echo '<div class="topbar">' . self::e($announcement !== '' ? $announcement : 'BIOHOSTELS.COM · RESERVAS DIRECTAS · CALENDARIOS iCal DE BOOKING + AIRBNB') . '</div>';
             echo '<header class="header"><div class="page header-in">';
-            echo '<a class="brand" href="#top"><span class="brand-mark">🌿</span><span>Biohostels<span class="brand-tld">.com</span></span></a>';
+            echo '<a class="brand" href="#top"><span class="brand-mark">' . self::brandMark(24) . '</span><span>Biohostels<span class="brand-tld">.com</span></span></a>';
             echo '<nav class="nav" aria-label="Secciones"><a href="#explorar">Explorar</a><a href="#subarriendos">Subarriendos</a><a href="#planes">Planes</a><a href="#perfiles">Comunidad</a><a href="#publicidad">Proveedores</a></nav>';
             echo '<div class="hactions">';
             echo '<span class="hide-mobile"><select id="currencySelect" aria-label="Moneda"></select></span>';
@@ -78,7 +89,7 @@ final class Pages
         }
         echo '<div class="topbar">Alojamientos ecológicos en Colombia · RNT verificado · Reserva segura</div>';
         echo '<header class="header"><div class="header-in">';
-        echo '<a class="brand" href=""><span class="brand-mark">🌿</span>Biohostels</a>';
+        echo '<a class="brand" href=""><span class="brand-mark">' . self::brandMark(24) . '</span>Biohostels</a>';
         echo '<nav class="nav"><a href="">Explorar</a><a href="reserva">Reservar</a><a href="panel">Panel</a><a href="admin">Admin</a></nav>';
         echo '<div class="hactions"><button id="themeBtn" class="btn btn-ghost" aria-label="Cambiar tema">☾</button>';
         echo '<select id="currencySelect" aria-label="Moneda"></select>';
@@ -342,7 +353,7 @@ final class Pages
 
         /* ----- Footer ----- */
         echo '</main><footer class="footer"><div class="page"><div class="ld-footer-grid"><div>';
-        echo '<span class="ld-foot-brand">🌿 Biohostels.com</span><p class="ld-foot-tag">' . self::e($settings['brand']['tagline'] ?? 'Tecnología que regenera') . '</p>';
+        echo '<span class="ld-foot-brand">' . self::brandMark(22) . ' Biohostels.com</span><p class="ld-foot-tag">' . self::e($settings['brand']['tagline'] ?? 'Tecnología que regenera') . '</p>';
         echo '<div class="ld-foot-contact"><a href="mailto:hola@biohostels.com">hola@biohostels.com</a></div>';
         echo '<div class="ld-foot-seal">🌿 1 reserva = 1 árbol</div></div>';
         echo '<div><h3>Explorar</h3><div class="ld-foot-links"><a href="#explorar">Explorar</a><a href="#subarriendos">Subarriendos</a><a href="#planes">Planes</a><a href="#perfiles">Comunidad</a><a href="#publicidad">Proveedores</a></div></div>';
