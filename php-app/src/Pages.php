@@ -8,6 +8,15 @@ final class Pages
         return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     }
 
+    /** URL de asset con version por contenido (?v=hash) para evitar cachés viejas. */
+    private static function asset(string $file): string
+    {
+        foreach ([__DIR__ . '/../public/' . $file, __DIR__ . '/../' . $file] as $path) {
+            if (is_file($path)) return $file . '?v=' . substr((string)md5_file($path), 0, 8);
+        }
+        return $file;
+    }
+
     /** Isotipo oficial del manual: hoja/pin Bio Green + nodos Sync Teal. */
     private static function brandMark(int $size = 26, bool $invert = false): string
     {
@@ -42,7 +51,7 @@ final class Pages
         echo '<meta name="viewport" content="width=device-width,initial-scale=1">';
         echo '<title>' . self::e($title) . '</title>';
         echo '<base href="' . self::e(Config::basePath() . '/') . '">';
-        echo '<link rel="icon" type="image/svg+xml" href="assets/icon.svg">';
+        echo '<link rel="icon" type="image/svg+xml" href="' . self::asset('assets/icon.svg') . '">';
         echo '<meta name="description" content="' . self::e($desc) . '">';
         echo '<meta name="robots" content="' . self::e($robots) . '">';
         echo '<meta name="theme-color" content="#1b4d3e">';
@@ -59,11 +68,11 @@ final class Pages
         echo '<meta name="twitter:title" content="' . self::e($title) . '">';
         echo '<meta name="twitter:description" content="' . self::e($desc) . '">';
         if ($ogImage !== '') echo '<meta name="twitter:image" content="' . self::e($ogImage) . '">';
-        echo '<link rel="stylesheet" href="assets/site.css">';
-        echo '<link rel="stylesheet" href="assets/extra.css">';
+        echo '<link rel="stylesheet" href="' . self::asset('assets/site.css') . '">';
+        echo '<link rel="stylesheet" href="' . self::asset('assets/extra.css') . '">';
         echo '<script>window.BIO_USER=' . json_encode($jsUser, JSON_UNESCAPED_UNICODE) . ';</script>';
         echo '<script>(function(){try{var t=localStorage.getItem("bio-theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:"light";}catch(e){}})();</script>';
-        echo '<script defer src="assets/app.js"></script></head><body>';
+        echo '<script defer src="' . self::asset('assets/app.js') . '"></script></head><body>';
         if ($mode === 'micro') return;
         if ($mode === 'ld') {
             echo '<div class="ld">';

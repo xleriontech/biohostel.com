@@ -24,3 +24,12 @@ DirectoryIndex index.php
     Require all denied
   </FilesMatch>
 </IfModule>
+
+# Assets con version (?v=hash en el HTML): se pueden cachear una semana.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType text/javascript "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType image/svg+xml "access plus 1 week"
+</IfModule>
