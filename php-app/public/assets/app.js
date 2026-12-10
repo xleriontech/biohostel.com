@@ -431,6 +431,24 @@
     if (active) render(active);
   }
 
+  function bindEdgeTab() {
+    var tab = document.getElementById("edgeTab");
+    if (!tab) return;
+    var timer = null;
+    function open() { clearTimeout(timer); tab.classList.add("open"); }
+    function scheduleClose() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!tab.matches(":hover")) tab.classList.remove("open"); }, 220);
+    }
+    document.addEventListener("mousemove", function (e) {
+      if (e.clientX >= window.innerWidth - 24) open();
+      else scheduleClose();
+    });
+    tab.addEventListener("mouseleave", scheduleClose);
+    tab.addEventListener("focus", open);
+    tab.addEventListener("blur", scheduleClose);
+  }
+
   function bindReviews() {
     var box = document.getElementById("reviews");
     if (!box) return;
@@ -482,6 +500,7 @@
     bindFaq();
     bindLeads();
     bindPlanSim();
+    bindEdgeTab();
   });
 
   window.BIO = { fmt: fmt, setCurrency: setCurrency, applyFilters: applyFilters };

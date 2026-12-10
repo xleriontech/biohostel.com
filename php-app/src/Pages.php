@@ -159,7 +159,6 @@ final class Pages
         }
         echo '</div>';
         echo '<div class="ld-float ld-float--a"><span class="ld-float-ico">♻</span><div><strong>Fechas verificadas</strong><small>Booking · Airbnb · iCal</small></div></div>';
-        echo '<div class="ld-float ld-float--b"><span class="ld-float-ico">🌳</span><div><strong>1 reserva = 1 árbol</strong><small>Turismo que regenera</small></div></div>';
         echo '</div></div>';
         echo '<form class="ld-search" id="searchForm">';
         echo '<label class="ld-field" for="filterText"><span>Destino</span><input id="filterText" placeholder="Nocaima, Cartagena…"></label>';
@@ -170,6 +169,11 @@ final class Pages
         echo '<button class="ld-btn ld-btn--dark" type="submit">🔍 Buscar</button></form>';
         echo '</div></section>';
         echo '<section class="ld-strip" aria-label="Canales compatibles"><div class="page ld-strip-in"><div class="ld-channels"><span>CALENDARIOS COMPATIBLES</span><span class="ld-channel">Booking.com (iCal)</span><span class="ld-channel">Airbnb (iCal)</span><span class="ld-channel">iCal</span><span class="ld-channel">Reserva directa</span></div><span class="ld-strip-note">✓ Menos fechas duplicadas, más control</span></div></section>';
+
+        /* Pestaña lateral derecha: se despliega al acercar el cursor al borde */
+        echo '<a class="edge-tab" id="edgeTab" href="#como-funciona" aria-label="1 reserva = 1 árbol. Turismo que regenera">';
+        echo '<span class="edge-tab-handle"><span class="ico">🌳</span><span class="vlab">1 reserva = 1 árbol</span></span>';
+        echo '<span class="edge-tab-body"><strong>1 reserva = 1 árbol</strong><small>Turismo que regenera</small></span></a>';
 
         /* ----- Catálogo ----- */
         echo '<section class="ld-section page" id="explorar"><div class="ld-section-head"><div>';
