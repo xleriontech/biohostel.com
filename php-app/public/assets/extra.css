@@ -57,8 +57,47 @@
 .header .nav{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px}
 .header .nav a{padding:8px 13px;border-radius:999px}
 .hactions select.currency{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 12px;font-size:13px;min-width:118px}
-.wrap form>button{background:var(--green);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:700;cursor:pointer}
-.wrap form>button:hover{background:var(--green-deep)}
+.wrap form>button[type="submit"]{background:var(--green);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:700;cursor:pointer}
+.wrap form>button[type="submit"]:hover{background:var(--green-deep)}
+.wrap form>button:not([type="submit"]){background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:11px 18px;font-weight:700;cursor:pointer}
+
+/* --- Dashboard panel/admin: flujo por pasos --- */
+.dash-sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.dash-nav{position:sticky;top:76px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;background:color-mix(in srgb,var(--cream) 90%,transparent);backdrop-filter:blur(8px)}
+.dash-nav a{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;text-decoration:none}
+.dash-nav a:hover{border-color:var(--green);color:var(--green)}
+.dash-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;margin:18px 0;scroll-margin-top:140px}
+.dash-card>h2{margin:0 0 6px;font-size:1.35rem;display:flex;gap:10px;align-items:center;font-family:var(--display);color:var(--heading)}
+.step-num{display:inline-grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--lime);color:var(--green-deep);font-size:13px;font-weight:800;font-family:var(--sans)}
+.dash-card form{max-width:none}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dash-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface-2)}
+.mini-card h3{margin:0 0 8px;font-family:var(--display);color:var(--heading)}
+.listing-row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.listing-row small{color:var(--muted)}
+.listing-price{font-weight:700;color:var(--green)}
+.empty-note{border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted);background:var(--surface-2)}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.st-ok{background:var(--tint);color:var(--green-deep)}
+.st-warn{background:#fef3c7;color:#92400e}
+.st-off{background:#fde4e4;color:#991b1b}
+.st-info{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tbl-wrap{overflow-x:auto}
+.act-row{display:flex;gap:6px;flex-wrap:wrap}
+.btn-danger{border-color:#fecaca!important;color:#b91c1c!important}
+.btn-danger:hover{background:#fff1f2!important}
+.auth-shell{display:grid;grid-template-columns:1fr 1.1fr;max-width:920px;margin:34px auto;background:var(--surface);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(15,41,29,.35)}
+.auth-side{background:linear-gradient(150deg,var(--green-deep),var(--green) 55%,var(--emerald));color:#fff;padding:34px;display:flex;flex-direction:column;gap:14px}
+.auth-side h2{font-family:var(--display);color:#fff;font-size:1.7rem;margin:0}
+.auth-side p{color:#e7f3e7;margin:0}
+.auth-checks{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+.auth-main{padding:28px}
+.auth-tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.auth-tab{flex:1;border:0;background:transparent;padding:10px;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer}
+.auth-tab.on{background:var(--green-deep);color:#fff}
+form.auth-form{display:grid;gap:12px;max-width:none;margin:0}
+@media(max-width:760px){.auth-shell{grid-template-columns:1fr}.auth-side{padding:24px}.field-row,.dash-grid2{grid-template-columns:1fr}}
 
 /* --- Panel / admin / formularios --- */
 .wrap{max-width:1100px;margin:0 auto;padding:26px 18px 60px}

@@ -522,14 +522,22 @@ final class Pages
     {
         self::head('Panel de anfitrión — Biohostels', $user, 'plain', '', ['robots' => 'noindex,nofollow', 'description' => 'Panel privado de anfitriones de Biohostels.com.']);
         self::apiScript();
-        echo '<div class="wrap"><h1>Panel de anfitrión</h1>';
+        echo '<div class="wrap">';
         if ($user === null) {
-            echo '<h2>Inicia sesión</h2><form id="login"><label>Correo</label><input type="email" name="email" required>';
-            echo '<label>Contraseña</label><input type="password" name="password" required><button>Entrar</button><div id="msg"></div></form>';
-            echo '<h2>Registro</h2><form id="register"><label>Nombre</label><input name="name" required><label>Correo</label><input type="email" name="email" required>';
+            echo '<div class="auth-shell"><aside class="auth-side">' . self::brandMark(54, true);
+            echo '<h2>Tu espacio, con calma.</h2><p>Publica tu alojamiento, conecta tus calendarios de Booking y Airbnb y recibe reservas sin fechas duplicadas.</p>';
+            echo '<ul class="auth-checks"><li>✓ Reserva por noche o subarriendo mensual</li><li>✓ Sincronización iCal con tus canales</li><li>✓ 1 reserva = 1 árbol</li></ul></aside>';
+            echo '<div class="auth-main"><div class="auth-tabs"><button type="button" class="auth-tab on" id="tabLogin">Iniciar sesión</button><button type="button" class="auth-tab" id="tabRegister">Crear cuenta</button></div>';
+            echo '<form id="login" class="auth-form"><label>Correo</label><input type="email" name="email" required>';
+            echo '<label>Contraseña</label><input type="password" name="password" required><button type="submit">Entrar</button><div id="msg"></div></form>';
+            echo '<form id="register" class="auth-form" hidden><label>Nombre</label><input name="name" required><label>Correo</label><input type="email" name="email" required>';
             echo '<label>Contraseña</label><input type="password" name="password" required>';
-            echo '<label><input type="checkbox" name="consent" value="1" required> Acepto el tratamiento de datos</label><button>Crear cuenta</button><div id="msg2"></div></form>';
+            echo '<label><input type="checkbox" name="consent" value="1" required> Acepto el tratamiento de datos</label><button type="submit">Crear cuenta</button><div id="msg2"></div></form>';
+            echo '</div></div>';
             echo '<script>
+            const tL=document.getElementById("tabLogin"), tR=document.getElementById("tabRegister"), fL=document.getElementById("login"), fR=document.getElementById("register");
+            function authTab(login){ tL.classList.toggle("on",login); tR.classList.toggle("on",!login); fL.hidden=!login; fR.hidden=login; }
+            tL.onclick=()=>authTab(true); tR.onclick=()=>authTab(false);
             document.getElementById("login").onsubmit = async e => { e.preventDefault();
               try { await api("api/auth/login", "POST", Object.fromEntries(new FormData(e.target))); location.reload(); }
               catch (err) { show("msg", err.message, true); } };
@@ -540,36 +548,100 @@ final class Pages
             </script></div></body></html>';
             return;
         }
-        echo '<p>Hola, ' . self::e($user['name']) . ' · plan ' . self::e($user['plan']) . '</p><div id="msg"></div>';
+
         $mine = array_values(array_filter($listings, static fn($l) => ($l['ownerId'] ?? '') === $user['id']));
-        echo '<h2>Mis alojamientos (' . count($mine) . ')</h2><div class="grid">';
-        foreach ($mine as $l) {
-            echo '<article class="card"><div class="body"><h3>' . self::e($l['titulo']) . '</h3>';
-            echo '<p>' . self::e($l['ciudad']) . ' · ' . ((($l['active'] ?? true) !== false) ? 'Activo' : 'Pausado') . '</p>';
-            echo '<button onclick="toggleActive(\'' . self::e($l['id']) . '\',' . (($l['active'] ?? true) !== false ? 'false' : 'true') . ')">' . ((($l['active'] ?? true) !== false) ? 'Pausar' : 'Activar') . '</button> ';
-            echo '<button onclick="delListing(\'' . self::e($l['id']) . '\')">Eliminar</button></div></article>';
-        }
+        $mineIds = array_column($mine, 'id');
+        $received = array_values(array_filter($reservations, static fn($r) => in_array($r['listingId'] ?? '', $mineIds, true)));
+        $ownTrips = array_values(array_filter($reservations, static fn($r) => ($r['email'] ?? '') === $user['email'] && !in_array($r['listingId'] ?? '', $mineIds, true)));
+        $myChannels = array_values(array_filter($channels, static fn($c) => in_array($c['listingId'] ?? '', $mineIds, true)));
+        $titles = [];
+        foreach ($mine as $l) $titles[$l['id']] = $l['titulo'] ?? $l['id'];
+        $confirmed = count(array_filter($received, static fn($r) => ($r['status'] ?? '') === 'confirmada'));
+        $income = 0;
+        foreach ($received as $r) if (($r['status'] ?? '') === 'confirmada') $income += (float)($r['total'] ?? 0);
+        $activos = count(array_filter($mine, static fn($l) => ($l['active'] ?? true) !== false));
+
+        echo '<p class="eyebrow">Hola, ' . self::e($user['name']) . '</p><h1>Panel de anfitrión</h1>';
+        echo '<p class="dash-sub">Plan <strong>' . self::e($user['plan']) . '</strong> · ' . self::e($user['email']) . '</p><div id="msg"></div>';
+        echo '<div class="kpis">';
+        echo '<div class="kpi"><strong>' . count($mine) . '</strong><span class="label">Mis alojamientos · ' . $activos . ' activos</span></div>';
+        echo '<div class="kpi"><strong>' . count($received) . '</strong><span class="label">Reservas recibidas · ' . $confirmed . ' confirmadas</span></div>';
+        echo '<div class="kpi"><strong>$' . number_format($income) . '</strong><span class="label">Ingresos confirmados (COP)</span></div>';
+        echo '<div class="kpi"><strong>' . count($myChannels) . '</strong><span class="label">Canales iCal conectados</span></div>';
         echo '</div>';
-        echo '<h2>Nuevo alojamiento</h2><form id="newListing"><label>Título</label><input name="titulo" required>';
-        echo '<label>Ciudad</label><input name="ciudad"><label>Tipo</label><select name="tipo"><option value="reserva">Reserva</option><option value="subarriendo">Subarriendo</option></select>';
-        echo '<label>RNT</label><input name="rnt" required><label>Precio noche</label><input type="number" name="precioNoche" required>';
-        echo '<label>Precio mes (subarriendo)</label><input type="number" name="precioMes"><label>Huéspedes</label><input type="number" name="huespedes" value="2">';
-        echo '<label>URL de imagen</label><input name="imagen" required><label>Descripción</label><textarea name="descripcion"></textarea>';
-        echo '<label><input type="checkbox" name="subleaseDeclared" value="1"> Declaro autorización escrita del propietario (subarriendo)</label>';
-        echo '<button>Publicar</button><div id="msgNew"></div></form>';
-        echo '<h2>Canales iCal</h2><form id="newChannel"><label>Alojamiento</label><select name="listingId">';
-        foreach ($mine as $l) echo '<option value="' . self::e($l['id']) . '">' . self::e($l['titulo']) . '</option>';
-        echo '</select><label>Plataforma</label><input name="platform" value="Airbnb"><label>URL iCal</label><input name="icalUrl">';
-        echo '<button>Agregar canal</button><div id="msgCh"></div></form>';
-        echo '<ul>';
-        foreach ($channels as $ch) {
-            echo '<li>' . self::e($ch['platform']) . ' · ' . self::e($ch['listingId']) . ' · ' . self::e($ch['lastSync']) . ' · ' . count($ch['occupied'] ?? []) . ' noches ';
-            echo '<button onclick="syncChannel(\'' . self::e($ch['id']) . '\')">Sincronizar</button></li>';
+        echo '<nav class="dash-nav" aria-label="Flujo del panel"><a href="#p-mis">1 · Alojamientos</a><a href="#p-publicar">2 · Publicar</a><a href="#p-reservas">3 · Reservas</a><a href="#p-canales">4 · Canales iCal</a><a href="#p-cuenta">5 · Cuenta</a></nav>';
+
+        echo '<section class="dash-card" id="p-mis"><h2><span class="step-num">1</span> Mis alojamientos</h2><p class="dash-sub">Activa, pausa o elimina tus publicaciones. Los subarriendos nacen pausados hasta adjuntar la autorización.</p>';
+        if (!$mine) {
+            echo '<p class="empty-note">Aún no publicas nada. <a href="#p-publicar"><strong>Publica tu primer alojamiento ↓</strong></a></p>';
+        } else {
+            foreach ($mine as $l) {
+                $on = ($l['active'] ?? true) !== false;
+                echo '<div class="listing-row"><div><strong>' . self::e($l['titulo']) . '</strong><br><small>' . self::e($l['ciudad'] ?? '') . ' · ' . self::e($l['categoria'] ?? '') . ' · ' . self::e($l['tipo'] ?? '') . '</small></div>';
+                echo '<span class="badge ' . ($on ? 'st-ok' : 'st-off') . '">' . ($on ? 'Activo' : 'Pausado') . '</span>';
+                echo '<span class="listing-price">$' . number_format((float)($l['precioNoche'] ?? 0)) . ' COP/noche</span>';
+                echo '<div class="act-row"><a class="btn btn-ghost" href="p/' . self::e($l['slug'] ?? $l['id']) . '">Ver</a>';
+                echo '<button type="button" class="btn btn-ghost" onclick="toggleActive(\'' . self::e($l['id']) . '\',' . ($on ? 'false' : 'true') . ')">' . ($on ? 'Pausar' : 'Activar') . '</button>';
+                echo '<button type="button" class="btn btn-ghost btn-danger" onclick="delListing(\'' . self::e($l['id']) . '\')">Eliminar</button></div></div>';
+            }
         }
-        echo '</ul>';
-        $mineCodes = array_column(array_filter($reservations, static fn($r) => ($r['email'] ?? '') === $user['email']), 'code');
-        echo '<h2>Mis reservas (' . count($mineCodes) . ')</h2><p>' . self::e(implode(', ', $mineCodes)) . '</p>';
-        echo '<h2>Contacto / leads</h2><form id="leadForm"><label>Correo</label><input type="email" name="email" required><label>Mensaje</label><textarea name="message"></textarea><button>Enviar</button><div id="msgLead"></div></form>';
+        echo '</section>';
+
+        echo '<section class="dash-card" id="p-publicar"><h2><span class="step-num">2</span> Publicar alojamiento</h2><p class="dash-sub">El RNT es obligatorio (Decreto 1836 de 2021). Tu plan actual: <strong>' . self::e($user['plan']) . '</strong>.</p>';
+        echo '<form id="newListing"><div class="field-row">';
+        echo '<label>Título<input name="titulo" required></label><label>Ciudad<input name="ciudad"></label>';
+        echo '<label>Tipo<select name="tipo"><option value="reserva">Reserva por noche</option><option value="subarriendo">Subarriendo mensual</option></select></label><label>RNT<input name="rnt" required placeholder="Ej. 1234567890"></label>';
+        echo '<label>Precio noche (COP)<input type="number" name="precioNoche" required></label><label>Precio mes (subarriendo)<input type="number" name="precioMes"></label>';
+        echo '<label>Huéspedes<input type="number" name="huespedes" value="2" min="1"></label><label>URL de imagen<input name="imagen" required placeholder="https://…"></label>';
+        echo '</div><label>Descripción<textarea name="descripcion" rows="3"></textarea></label>';
+        echo '<label><input type="checkbox" name="subleaseDeclared" value="1"> Declaro que cuento con autorización escrita del propietario para subarrendar (Ley 820 de 2003, art. 17)</label>';
+        echo '<button type="submit">Publicar alojamiento</button><div id="msgNew"></div></form></section>';
+
+        echo '<section class="dash-card" id="p-reservas"><h2><span class="step-num">3</span> Reservas</h2><p class="dash-sub">Recibidas en tus alojamientos y tus propios viajes.</p>';
+        $rows = array_merge($received, $ownTrips);
+        if (!$rows) {
+            echo '<p class="empty-note">Todavía no hay reservas. Cuando lleguen, aparecerán aquí con fechas, huésped y total.</p>';
+        } else {
+            echo '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Código</th><th>Origen</th><th>Huésped</th><th>Fechas</th><th>Total</th><th>Estado</th></tr></thead><tbody>';
+            foreach ($rows as $r) {
+                $isRec = in_array($r['listingId'] ?? '', $mineIds, true);
+                $st = (string)($r['status'] ?? '');
+                $badge = $st === 'confirmada' ? 'st-ok' : ($st === 'pendiente_pago' ? 'st-warn' : 'st-off');
+                echo '<tr><td><strong>' . self::e($r['code'] ?? $r['id'] ?? '') . '</strong></td><td>' . ($isRec ? 'Recibida' : 'Tu viaje') . '</td>';
+                echo '<td>' . self::e($r['name'] ?? $r['guestName'] ?? '') . '<br><small>' . self::e($r['email'] ?? $r['guestEmail'] ?? '') . '</small></td>';
+                echo '<td>' . self::e($r['checkIn'] ?? '') . ' → ' . self::e($r['checkOut'] ?? '') . '</td>';
+                echo '<td>$' . number_format((float)($r['total'] ?? 0)) . ' COP</td>';
+                echo '<td><span class="badge ' . $badge . '">' . self::e($st === 'pendiente_pago' ? 'Pendiente de pago' : $st) . '</span></td></tr>';
+            }
+            echo '</tbody></table></div>';
+        }
+        echo '</section>';
+
+        echo '<section class="dash-card" id="p-canales"><h2><span class="step-num">4</span> Canales iCal</h2><p class="dash-sub">Importa el calendario de Airbnb/Booking para evitar fechas duplicadas y sincroniza cuando quieras.</p>';
+        echo '<form id="newChannel"><div class="field-row">';
+        echo '<label>Alojamiento<select name="listingId">';
+        foreach ($mine as $l) echo '<option value="' . self::e($l['id']) . '">' . self::e($l['titulo']) . '</option>';
+        echo '</select></label><label>Plataforma<input name="platform" value="Airbnb"></label>';
+        echo '</div><label>URL iCal<input name="icalUrl" placeholder="https://…/calendar.ics"></label>';
+        echo '<button type="submit">Agregar canal</button><div id="msgCh"></div></form>';
+        if ($myChannels) {
+            echo '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Plataforma</th><th>Alojamiento</th><th>Última sync</th><th>Noches bloqueadas</th><th>Acción</th></tr></thead><tbody>';
+            foreach ($myChannels as $ch) {
+                echo '<tr><td><strong>' . self::e($ch['platform'] ?? '') . '</strong></td><td>' . self::e($titles[$ch['listingId'] ?? ''] ?? ($ch['listingId'] ?? '')) . '</td>';
+                echo '<td>' . self::e($ch['lastSync'] ?? 'nunca') . '</td><td>' . count($ch['occupied'] ?? []) . '</td>';
+                echo '<td><button type="button" class="btn btn-ghost" onclick="syncChannel(\'' . self::e($ch['id']) . '\')">Sincronizar</button></td></tr>';
+            }
+            echo '</tbody></table></div>';
+        } else {
+            echo '<p class="empty-note">Sin canales conectados todavía.</p>';
+        }
+        echo '</section>';
+
+        echo '<section class="dash-card" id="p-cuenta"><h2><span class="step-num">5</span> Cuenta y contacto</h2><p class="dash-sub">Tus datos de acceso y un canal directo con el equipo.</p><div class="dash-grid2">';
+        echo '<div class="mini-card"><h3>Mi cuenta</h3><p><strong>' . self::e($user['name']) . '</strong><br>' . self::e($user['email']) . '<br>Plan: ' . self::e($user['plan']) . '</p>';
+        echo '<button type="button" class="btn btn-ghost" id="panelLogout">Cerrar sesión</button></div>';
+        echo '<form id="leadForm"><h3 style="margin:0 0 4px">Escríbenos</h3><label>Correo<input type="email" name="email" required></label><label>Mensaje<textarea name="message" rows="3"></textarea></label><button type="submit">Enviar</button><div id="msgLead"></div></form>';
+        echo '</div></section>';
         echo '<script>
         document.getElementById("newListing").onsubmit = async e => { e.preventDefault();
           const d = Object.fromEntries(new FormData(e.target)); d.subleaseDeclared = !!d.subleaseDeclared;
@@ -579,11 +651,13 @@ final class Pages
           try { await api("api/listing-channels", "POST", Object.fromEntries(new FormData(e.target))); location.reload(); }
           catch (err) { show("msgCh", err.message, true); } };
         document.getElementById("leadForm").onsubmit = async e => { e.preventDefault();
-          try { await api("api/leads", "POST", Object.fromEntries(new FormData(e.target))); show("msgLead", "Enviado", false); }
+          try { await api("api/leads", "POST", Object.fromEntries(new FormData(e.target))); show("msgLead", "Enviado. Te contactamos en 24h.", false); }
           catch (err) { show("msgLead", err.message, true); } };
+        const lo = document.getElementById("panelLogout");
+        if (lo) lo.onclick = async () => { try { await api("api/auth/logout", "POST", {}); } catch (e) {} location.href = "./"; };
         async function toggleActive(id, active) { try { await api("api/listings", "PATCH", {id, active}); location.reload(); } catch (err) { show("msg", err.message, true); } }
         async function delListing(id) { if (!confirm("¿Eliminar este alojamiento?")) return; try { await api("api/listings?id=" + encodeURIComponent(id), "DELETE"); location.reload(); } catch (err) { show("msg", err.message, true); } }
-        async function syncChannel(id) { try { const j = await api("api/listing-channels", "PATCH", {id}); show("msg", "Sincronizadas " + j.nights + " noches", false); } catch (err) { show("msg", err.message, true); } }
+        async function syncChannel(id) { try { const j = await api("api/listing-channels", "PATCH", {id}); show("msg", "Sincronizadas " + j.nights + " noches ocupadas.", false); } catch (err) { show("msg", err.message, true); } }
         </script></div><footer>Biohostels © ' . date('Y') . '</footer></body></html>';
     }
 
@@ -591,50 +665,109 @@ final class Pages
     {
         self::head('Administración — Biohostels', $user, 'plain', '', ['robots' => 'noindex,nofollow', 'description' => 'Administración privada de Biohostels.com.']);
         self::apiScript();
-        echo '<div class="wrap"><h1>Administración</h1>';
+        echo '<div class="wrap">';
         if ($user === null || ($user['role'] ?? '') !== 'admin') {
             $hasAdmin = (bool)array_filter($users, static fn($u) => ($u['role'] ?? '') === 'admin');
-            echo '<p>' . ($hasAdmin ? 'Se requiere acceso de administrador.' : 'No hay administrador: crea el primero con la clave de instalación.') . '</p>';
-            echo '<form id="boot"><label>Clave de instalación</label><input name="setupKey" required><label>Nombre</label><input name="name">';
-            echo '<label>Correo</label><input type="email" name="email" required><label>Contraseña</label><input type="password" name="password">';
-            echo '<button>Crear administrador</button><div id="msg"></div></form><script>
-            document.getElementById("boot").onsubmit = async e => { e.preventDefault();
-              try { await api("api/admin/bootstrap", "POST", Object.fromEntries(new FormData(e.target))); location.reload(); }
-              catch (err) { show("msg", err.message, true); } };
-            </script></div></body></html>';
+            echo '<div class="auth-shell"><aside class="auth-side">' . self::brandMark(54, true);
+            echo '<h2>Administración</h2><p>' . ($hasAdmin ? 'Esta zona es privada. Inicia sesión con una cuenta administradora desde el panel.' : 'Aún no hay administrador. Crea el primero con la clave de instalación del servidor.') . '</p>';
+            echo '<ul class="auth-checks"><li>✓ Usuarios, alojamientos y reservas</li><li>✓ Leads y proveedores</li><li>✓ Configuración del sitio y del asistente IA</li></ul></aside>';
+            echo '<div class="auth-main">';
+            if ($hasAdmin) {
+                echo '<h2 style="margin-top:0">Acceso restringido</h2><p>Si ya tienes cuenta administradora, inicia sesión:</p><p><a class="btn btn-green" href="panel">Ir al panel e iniciar sesión</a></p>';
+            } else {
+                echo '<h2 style="margin-top:0">Crear administrador</h2><form id="boot" class="auth-form"><label>Clave de instalación</label><input name="setupKey" required><label>Nombre</label><input name="name">';
+                echo '<label>Correo</label><input type="email" name="email" required><label>Contraseña</label><input type="password" name="password">';
+                echo '<button type="submit">Crear administrador</button><div id="msg"></div></form>';
+                echo '<script>document.getElementById("boot").onsubmit = async e => { e.preventDefault();
+                  try { await api("api/admin/bootstrap", "POST", Object.fromEntries(new FormData(e.target))); location.reload(); }
+                  catch (err) { show("msg", err.message, true); } };
+                </script>';
+            }
+            echo '</div></div></div></body></html>';
             return;
         }
-        echo '<div id="msg"></div><h2>Resumen</h2><div id="stats">Cargando…</div>';
-        echo '<h2>Usuarios</h2><div id="users"></div>';
-        echo '<h2>Alojamientos</h2><div id="listings"></div>';
-        echo '<h2>Reservas</h2><div id="reservations"></div>';
-        echo '<h2>Leads</h2><div id="leads"></div>';
-        echo '<h2>Configuración del sitio</h2><form id="settings"><label>Título SEO</label><input name="title"><label>Subtítulo hero</label><input name="subtitle"><button>Guardar</button><div id="msgSet"></div></form>';
-        echo '<h2>Asistente IA (Bio)</h2><form id="aiForm"><label>Proveedor</label><select name="provider" id="aiProvider"></select>';
-        echo '<label>Modelo</label><input name="model" id="aiModel"><label>Base URL</label><input name="baseUrl" id="aiBase"><label>API key (vacío = conservar)</label><input name="apiKey" type="password" autocomplete="off">';
-        echo '<p style="font-size:12px">Estado: <span id="aiState"></span></p>';
-        echo '<button type="submit">Guardar IA</button> <button type="button" id="aiTest">Probar conexión</button> <button type="button" id="ragReindex">Reindexar RAG</button><div id="msgAi"></div></form>';
+
+        echo '<p class="eyebrow">Administración</p><h1>Centro de control</h1>';
+        echo '<p class="dash-sub">Hola, <strong>' . self::e($user['name']) . '</strong> · Flujo: métricas → usuarios → operación → configuración.</p><div id="msg"></div>';
+        echo '<div class="kpis" id="stats">';
+        echo '<div class="kpi"><strong id="statUsers">—</strong><span class="label">Usuarios</span></div>';
+        echo '<div class="kpi"><strong id="statListings">—</strong><span class="label">Alojamientos activos</span></div>';
+        echo '<div class="kpi"><strong id="statConfirmed">—</strong><span class="label">Reservas confirmadas</span></div>';
+        echo '<div class="kpi"><strong id="statGmv">—</strong><span class="label">GMV (COP)</span></div>';
+        echo '<div class="kpi"><strong id="statComm">—</strong><span class="label">Comisiones (COP)</span></div>';
+        echo '<div class="kpi"><strong id="statOcc">—</strong><span class="label">Ocupación proyectada</span></div>';
+        echo '</div>';
+        echo '<nav class="dash-nav" aria-label="Flujo de administración"><a href="#a-usuarios">1 · Usuarios</a><a href="#a-alojamientos">2 · Alojamientos</a><a href="#a-reservas">3 · Reservas</a><a href="#a-leads">4 · Leads</a><a href="#a-config">5 · Sitio</a><a href="#a-ia">6 · IA Bio</a></nav>';
+
+        echo '<section class="dash-card" id="a-usuarios"><h2><span class="step-num">1</span> Usuarios</h2><p class="dash-sub">Roles, planes y acceso. La clave temporal se muestra una sola vez al resetear.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Usuario</th><th>Plan</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="users"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div></section>';
+        echo '<section class="dash-card" id="a-alojamientos"><h2><span class="step-num">2</span> Alojamientos</h2><p class="dash-sub">Todo el catálogo: activa o pausa publicaciones cuando sea necesario.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Título</th><th>Ciudad</th><th>Tipo</th><th>Anfitrión</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="listings"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div></section>';
+        echo '<section class="dash-card" id="a-reservas"><h2><span class="step-num">3</span> Reservas</h2><p class="dash-sub">Operación diaria: confirma o cancela reservas (cancelar una pagada no reembolsa automáticamente).</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Código</th><th>Huésped</th><th>Alojamiento</th><th>Fechas</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="reservations"><tr><td colspan="7">Cargando…</td></tr></tbody></table></div></section>';
+        echo '<section class="dash-card" id="a-leads"><h2><span class="step-num">4</span> Leads</h2><p class="dash-sub">Solicitudes de contacto, proveedores y mensajes del sitio.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Correo</th><th>Mensaje</th><th>Fecha</th></tr></thead><tbody id="leads"><tr><td colspan="3">Cargando…</td></tr></tbody></table></div></section>';
+
+        echo '<section class="dash-card" id="a-config"><h2><span class="step-num">5</span> Configuración del sitio</h2><p class="dash-sub">Título SEO y subtítulo del hero de la landing.</p>';
+        echo '<form id="settings"><div class="field-row"><label>Título SEO<input name="title"></label><label>Subtítulo hero<input name="subtitle"></label></div><button type="submit">Guardar configuración</button><div id="msgSet"></div></form></section>';
+
+        echo '<section class="dash-card" id="a-ia"><h2><span class="step-num">6</span> Asistente IA (Bio)</h2><p class="dash-sub">Proveedor del asistente y del RAG. Sin API key responde en modo local con el contenido indexado.</p>';
+        echo '<form id="aiForm"><div class="field-row">';
+        echo '<label>Proveedor<select name="provider" id="aiProvider"></select></label><label>Modelo<input name="model" id="aiModel"></label>';
+        echo '<label>Base URL<input name="baseUrl" id="aiBase"></label><label>API key (vacío = conservar)<input name="apiKey" type="password" autocomplete="off"></label>';
+        echo '</div><p style="font-size:12px;margin:0">Estado: <span id="aiState"></span></p>';
+        echo '<div class="act-row"><button type="submit">Guardar IA</button><button type="button" id="aiTest" class="btn btn-ghost">Probar conexión</button><button type="button" id="ragReindex" class="btn btn-ghost">Reindexar RAG</button></div><div id="msgAi"></div></form></section>';
+
         echo '<script>
+        const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\'/g, "&#39;");
+        const money = n => "$" + Number(n||0).toLocaleString("es-CO") + " COP";
+        function badge(txt, cls){ return "<span class=\\"badge " + cls + "\\">" + esc(txt) + "</span>"; }
+        function resBadge(st){ return st==="confirmada" ? badge("Confirmada","st-ok") : st==="pendiente_pago" ? badge("Pendiente de pago","st-warn") : badge(st||"—","st-off"); }
         async function load() {
           const s = await api("api/admin/overview");
-          document.getElementById("stats").innerHTML = "Usuarios: " + s.users + " · Admins: " + s.admins +
-            " · Alojamientos: " + s.listings + " (" + s.activeListings + " activos) · Reservas: " + s.reservations +
-            " · Confirmadas: " + s.confirmed + " · GMV: $" + s.gmv + " COP · Comisiones: $" + s.commissions + " COP · Ocupación: " + s.ocupacionProyectada + "%";
+          document.getElementById("statUsers").textContent = s.users + " (" + s.admins + " admins)";
+          document.getElementById("statListings").textContent = s.activeListings + " / " + s.listings;
+          document.getElementById("statConfirmed").textContent = s.confirmed;
+          document.getElementById("statGmv").textContent = money(s.gmv);
+          document.getElementById("statComm").textContent = money(s.commissions);
+          document.getElementById("statOcc").textContent = s.ocupacionProyectada + "%";
           const us = await api("api/admin/users");
-          document.getElementById("users").innerHTML = us.users.map(u => "<p>" + u.email + " · " + u.plan + " · " + u.role +
-            " <button onclick=\\"setUser(\\u0027" + u.id + "\\u0027,\\u0027" + (u.role === "admin" ? "user" : "admin") + "\\u0027)\\">" +
-            (u.role === "admin" ? "Quitar admin" : "Hacer admin") + "</button></p>").join("");
+          document.getElementById("users").innerHTML = us.users.length ? us.users.map(u => {
+            const banned = !!u.banned;
+            return "<tr><td><strong>" + esc(u.email) + "</strong><br><small>" + esc(u.name) + "</small></td>" +
+            "<td>" + esc(u.plan) + "</td><td>" + badge(u.role, u.role==="admin" ? "st-info" : "st-ok") + "</td>" +
+            "<td>" + (banned ? badge("Baneado","st-off") : badge("Activo","st-ok")) + "</td>" +
+            "<td><div class=\\"act-row\\">" +
+            "<button type=\\"button\\" class=\\"btn btn-ghost\\" onclick=\\"setUserRole(\\\u0027" + u.id + "\\\u0027,\\\u0027" + (u.role==="admin" ? "user" : "admin") + "\\\u0027)\\">" + (u.role==="admin" ? "Quitar admin" : "Hacer admin") + "</button>" +
+            "<button type=\\"button\\" class=\\"btn btn-ghost\\" onclick=\\"setBanned(\\\u0027" + u.id + "\\\u0027," + (!banned) + ")\\">" + (banned ? "Desbanear" : "Banear") + "</button>" +
+            "<button type=\\"button\\" class=\\"btn btn-ghost\\" onclick=\\"resetPass(\\\u0027" + u.id + "\\\u0027)\\">Clave</button>" +
+            "<button type=\\"button\\" class=\\"btn btn-ghost btn-danger\\" onclick=\\"deleteUser(\\\u0027" + u.id + "\\\u0027)\\">Eliminar</button>" +
+            "</div></td></tr>";
+          }).join("") : "<tr><td colspan=\\"5\\">Sin usuarios.</td></tr>";
           const ls = await api("api/admin/listings");
-          document.getElementById("listings").innerHTML = ls.listings.map(l => "<p>" + l.titulo + " · " + l.ciudad +
-            " · " + (l.active === false ? "Pausado" : "Activo") + " <button onclick=\\"setListing(\\u0027" + l.id + "\\u0027," + (l.active === false) + ")\\">" +
-            (l.active === false ? "Activar" : "Pausar") + "</button></p>").join("");
+          document.getElementById("listings").innerHTML = ls.listings.length ? ls.listings.map(l => {
+            const on = l.active !== false;
+            return "<tr><td><strong>" + esc(l.titulo) + "</strong></td><td>" + esc(l.ciudad) + "</td><td>" + esc(l.tipo) + "</td><td>" + esc(l.anfitrion?.nombre || "—") + "</td>" +
+            "<td>" + (on ? badge("Activo","st-ok") : badge("Pausado","st-off")) + "</td>" +
+            "<td><div class=\\"act-row\\"><a class=\\"btn btn-ghost\\" href=\\"p/" + encodeURIComponent(l.slug || l.id) + "\\">Ver</a>" +
+            "<button type=\\"button\\" class=\\"btn btn-ghost\\" onclick=\\"setListing(\\\u0027" + l.id + "\\\u0027," + (!on) + ")\\">" + (on ? "Pausar" : "Activar") + "</button></div></td></tr>";
+          }).join("") : "<tr><td colspan=\\"6\\">Sin alojamientos.</td></tr>";
           const rs = await api("api/admin/reservations");
-          document.getElementById("reservations").innerHTML = rs.reservations.map(r => "<p>" + r.code + " · " + r.email + " · " + r.checkIn + " → " + r.checkOut + " · $" + r.total + " · " + r.status + "</p>").join("");
+          document.getElementById("reservations").innerHTML = rs.reservations.length ? rs.reservations.map(r =>
+            "<tr><td><strong>" + esc(r.code || r.id) + "</strong></td><td>" + esc(r.email || r.guestEmail || "—") + "</td><td>" + esc(r.listingTitle || r.listingId || "—") + "</td>" +
+            "<td>" + esc(r.checkIn) + " → " + esc(r.checkOut) + "</td><td>" + money(r.total) + "</td><td>" + resBadge(r.status) + "</td>" +
+            "<td><div class=\\"act-row\\">" +
+            (r.status!=="confirmada" ? "<button type=\\"button\\" class=\\"btn btn-ghost\\" onclick=\\"setReservation(\\\u0027" + r.id + "\\\u0027,\\\u0027confirmada\\\u0027)\\">Confirmar</button>" : "") +
+            (r.status!=="cancelada" ? "<button type=\\"button\\" class=\\"btn btn-ghost btn-danger\\" onclick=\\"setReservation(\\\u0027" + r.id + "\\\u0027,\\\u0027cancelada\\\u0027)\\">Cancelar</button>" : "") +
+            "</div></td></tr>"
+          ).join("") : "<tr><td colspan=\\"7\\">Sin reservas.</td></tr>";
           const ld = await api("api/leads");
-          document.getElementById("leads").innerHTML = ld.leads.map(x => "<p>" + x.email + " · " + x.message + "</p>").join("");
+          document.getElementById("leads").innerHTML = ld.leads.length ? ld.leads.map(x =>
+            "<tr><td>" + esc(x.email) + "</td><td>" + esc(x.message) + "</td><td>" + esc((x.createdAt||"").slice(0,10)) + "</td></tr>"
+          ).join("") : "<tr><td colspan=\\"3\\">Sin leads todavía.</td></tr>";
         }
-        async function setUser(id, role) { try { await api("api/admin/users", "PATCH", {id, role}); load(); } catch (e) { show("msg", e.message, true); } }
+        async function setUserRole(id, role) { try { await api("api/admin/users", "PATCH", {id, role}); load(); } catch (e) { show("msg", e.message, true); } }
+        async function setBanned(id, banned) { try { await api("api/admin/users", "PATCH", {id, banned}); load(); } catch (e) { show("msg", e.message, true); } }
+        async function resetPass(id) { try { const r = await api("api/admin/users", "POST", {id, action:"reset-password"}); show("msg", "Clave temporal para " + id + ": " + r.tempPassword, false); } catch (e) { show("msg", e.message, true); } }
+        async function deleteUser(id) { if (!confirm("¿Eliminar este usuario?")) return; try { await api("api/admin/users?id=" + encodeURIComponent(id), "DELETE"); load(); } catch (e) { show("msg", e.message, true); } }
         async function setListing(id, active) { try { await api("api/admin/listings", "PATCH", {id, active}); load(); } catch (e) { show("msg", e.message, true); } }
+        async function setReservation(id, status) { try { await api("api/admin/reservations", "PATCH", {id, status}); load(); } catch (e) { show("msg", e.message, true); } }
         document.getElementById("settings").onsubmit = async e => { e.preventDefault();
           const d = Object.fromEntries(new FormData(e.target));
           const cfg = {seo:{title:d.title}, hero:{subtitle:d.subtitle}};
@@ -642,7 +775,7 @@ final class Pages
         async function loadAi() {
           const c = await api("api/admin/ai-config");
           const sel = document.getElementById("aiProvider");
-          sel.innerHTML = c.providers.map(p => "<option value=\\"" + p.id + "\\"" + (p.id === c.provider ? " selected" : "") + ">" + p.nombre + "</option>").join("");
+          sel.innerHTML = c.providers.map(p => "<option value=\\"" + p.id + "\\"" + (p.id === c.provider ? " selected" : "") + ">" + esc(p.nombre) + "</option>").join("");
           document.getElementById("aiModel").value = c.model || "";
           document.getElementById("aiBase").value = c.baseUrl || "";
           document.getElementById("aiState").textContent = c.provider + (c.hasKey ? " · key configurada" : " · sin key");
