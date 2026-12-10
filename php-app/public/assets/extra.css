@@ -8,9 +8,13 @@
 .overlay[hidden] { display: none !important; }
 
 /* --- Asistente Bio --- */
-.bio-fab{position:fixed;right:18px;bottom:18px;z-index:90;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,#16a34a,#65a30d);color:#fff;font-size:26px;box-shadow:0 12px 32px rgba(20,83,45,.35);cursor:pointer}
+.bio-fab{position:fixed;right:18px;bottom:18px;z-index:90;width:58px;height:58px;border-radius:50%;border:2px solid color-mix(in srgb,var(--lime) 65%,transparent);background:linear-gradient(135deg,var(--green-deep),var(--green) 55%,var(--emerald));color:#fff;display:grid;place-items:center;box-shadow:0 12px 32px color-mix(in srgb,var(--green-deep) 45%,transparent);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.bio-fab:hover{transform:scale(1.06)}
+.bio-fab:active{transform:scale(.98)}
+.bio-fab:focus-visible{outline:3px solid var(--emerald);outline-offset:2px}
+.bio-fab svg{width:30px;height:30px}
 .bio-panel{position:fixed;right:18px;bottom:18px;z-index:91;width:min(380px,calc(100vw - 36px));height:min(560px,calc(100vh - 120px));background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
-.bio-head{padding:12px 14px;background:linear-gradient(135deg,#14532d,#16a34a);color:#fff;display:flex;justify-content:space-between;align-items:center}
+.bio-head{padding:12px 14px;background:linear-gradient(135deg,var(--green-deep),var(--green) 60%,var(--emerald));color:#fff;display:flex;justify-content:space-between;align-items:center}
 .bio-head small{opacity:.85}
 .bio-close{background:transparent;border:0;color:#fff;cursor:pointer;font-size:16px}
 .bio-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}

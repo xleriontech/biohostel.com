@@ -9,12 +9,16 @@ final class Pages
     }
 
     /** Isotipo oficial del manual: hoja/pin Bio Green + nodos Sync Teal. */
-    private static function brandMark(int $size = 26): string
+    private static function brandMark(int $size = 26, bool $invert = false): string
     {
+        $leaf = $invert ? '#ffffff' : 'currentColor';
+        $core = $invert ? '#0f3328' : '#ffffff';
+        $coreOpacity = $invert ? '0.3' : '0.2';
+        $vein = $invert ? '#0f3328' : 'currentColor';
         return '<svg viewBox="0 0 100 100" width="' . $size . '" height="' . $size . '" aria-hidden="true" style="display:block">'
-            . '<path d="M50 8C32 8 18 22 18 40c0 18 17 38 32 52 15-14 32-34 32-52C82 22 68 8 50 8Z" fill="currentColor"/>'
-            . '<path d="M50 20c-12 0-22 10-22 22 0 12 12 24 22 34 10-10 22-22 22-34 0-12-10-22-22-22Z" fill="#ffffff" opacity="0.2"/>'
-            . '<path d="M50 30v34M50 44l-9-7M50 56l9-7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.55" fill="none"/>'
+            . '<path d="M50 8C32 8 18 22 18 40c0 18 17 38 32 52 15-14 32-34 32-52C82 22 68 8 50 8Z" fill="' . $leaf . '"/>'
+            . '<path d="M50 20c-12 0-22 10-22 22 0 12 12 24 22 34 10-10 22-22 22-34 0-12-10-22-22-22Z" fill="' . $core . '" opacity="' . $coreOpacity . '"/>'
+            . '<path d="M50 30v34M50 44l-9-7M50 56l9-7" stroke="' . $vein . '" stroke-width="3.4" stroke-linecap="round" opacity="0.55" fill="none"/>'
             . '<g fill="var(--emerald, #00c9a7)"><circle cx="35" cy="35" r="3.6"/><circle cx="65" cy="45" r="3.6"/><circle cx="50" cy="24" r="3.6"/></g>'
             . '</svg>';
     }
@@ -101,9 +105,9 @@ final class Pages
 
     private static function assistantWidget(): void
     {
-        echo '<button id="bioFab" class="bio-fab" aria-label="Hablar con Bio, asistente IA">🤖</button>';
+        echo '<button id="bioFab" class="bio-fab" aria-label="Hablar con Bio, asistente IA">' . self::brandMark(30, true) . '</button>';
         echo '<div id="bioPanel" class="bio-panel" hidden>';
-        echo '<div class="bio-head"><div><strong>Bio · Asistente</strong><br><small>Conoce todo el catálogo</small></div>';
+        echo '<div class="bio-head"><div style="display:flex;align-items:center;gap:10px">' . self::brandMark(26, true) . '<div><strong>Bio · Asistente</strong><br><small>Conoce todo el catálogo</small></div></div>';
         echo '<button id="bioClose" class="bio-close" aria-label="Cerrar chat">✕</button></div>';
         echo '<div id="bioMessages" class="bio-messages"></div>';
         echo '<div id="bioSugs" class="bio-sugs"></div>';
