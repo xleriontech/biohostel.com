@@ -8,6 +8,8 @@ export async function GET() {
     const env = ((await import("@opennextjs/cloudflare").then(() => getCloudflareContext()))?.env ?? {}) as Record<string, unknown>;
     const db = env.DB as { prepare?: unknown } | undefined;
     out.d1Bound = !!(db && typeof db.prepare === "function");
+    const mysqlUrl = process.env.DATABASE_URL || process.env.MYSQL_URL;
+    out.database = mysqlUrl ? "mysql" : out.d1Bound ? "d1" : "local-json";
     out.hasSetupKey = typeof env.ADMIN_SETUP_KEY === "string" && (env.ADMIN_SETUP_KEY as string).length > 0;
     out.hasR2 = !!(env.UPLOADS && typeof (env.UPLOADS as { put?: unknown }).put === "function");
     if (out.d1Bound) {

@@ -29,3 +29,18 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Secretos y configuración local del servidor (nunca subir)
+.env.*
+!.env.example
+*.pem
+*.key
+php-app/src/config.local.php
+
+# Datos runtime de la versión PHP (usuarios, reservas, ajustes, leads)
+php-app/data/*.json
+!php-app/data/catalog.json
+
+# Documentos internos del negocio — no publicar
+docs/Documentacion/
+docs/IdentidadBiohostels/*.pdf

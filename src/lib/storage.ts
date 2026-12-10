@@ -2,8 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-// Capa de persistencia dual:
+// Capa de persistencia triple:
 // - En Cloudflare Workers: D1 (tabla kv_store) + R2 (uploads)
+// - En Node/cPanel: MariaDB (tabla kv_store vía DATABASE_URL) + disco local
 // - En local (next dev): archivos JSON en .data/ + public/uploads/
 
 type D1RunResult = { meta?: { changes?: number } };
@@ -16,6 +17,54 @@ type D1Binding = {
     };
   };
 };
+
+type DbBinding = D1Binding;
+
+// Adaptador MariaDB con la misma interfaz que D1. El driver se carga de forma
+// dinámica para no incluirlo en el bundle de Cloudflare Workers.
+let mysqlPool: import("mysql2/promise").Pool | null = null;
+
+function mysqlSql(q: string): string {
+  return q
+    .replace(/INSERT\s+OR\s+REPLACE\s+INTO/gi, "REPLACE INTO")
+    .replace(/ON CONFLICT\s*\([^)]*\)\s*DO NOTHING/gi, "ON DUPLICATE KEY UPDATE `k` = `k`");
+}
+
+async function getMysql(): Promise<DbBinding | null> {
+  const url = getEnvVar("DATABASE_URL") || getEnvVar("MYSQL_URL");
+  if (!url) return null;
+  if (!mysqlPool) {
+    const { createPool } = await import("mysql2/promise");
+    mysqlPool = createPool({ uri: url, waitForConnections: true, connectionLimit: 5 });
+  }
+  const pool = mysqlPool;
+  return {
+    prepare(q: string) {
+      const sql = mysqlSql(q);
+      return {
+        bind(...args: unknown[]) {
+          return {
+            async first<T>(col?: string): Promise<T | null> {
+              const [rows] = await pool.query(sql, args);
+              const row = (rows as Record<string, unknown>[])[0];
+              if (!row) return null;
+              const value = col ? row[col] : Object.values(row)[0];
+              return (value ?? null) as T | null;
+            },
+            async run(): Promise<D1RunResult> {
+              const [res] = await pool.execute(sql, args as never[]);
+              return { meta: { changes: (res as { affectedRows?: number }).affectedRows ?? 0 } };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+async function getDb(): Promise<DbBinding | null> {
+  return isSelfHosted() ? getMysql() : getD1();
+}
 
 type R2Binding = {
   put: (key: string, value: Uint8Array, opts?: { httpMetadata?: { contentType?: string } }) => Promise<unknown>;
@@ -38,8 +87,17 @@ function getD1(): D1Binding | null {
 }
 
 function getBucket(): R2Binding | null {
+  // En modo self-hosted (DATABASE_URL) se usan archivos locales, aunque
+  // initOpenNextCloudflareForDev exponga un R2 simulado en next start.
+  if (isSelfHosted()) return null;
   const b = cfEnv().UPLOADS as R2Binding | undefined;
   return b && typeof b.put === "function" ? b : null;
+}
+
+// La presencia de DATABASE_URL indica despliegue Node/cPanel. En Cloudflare
+// Workers no se define: se usan los bindings D1/R2 nativos.
+function isSelfHosted(): boolean {
+  return !!(getEnvVar("DATABASE_URL") || getEnvVar("MYSQL_URL"));
 }
 
 export function getEnvVar(key: string, fallback = ""): string {
@@ -80,7 +138,7 @@ async function writeLocal<T>(name: string, rows: T[]): Promise<void> {
 }
 
 export async function readTable<T>(name: string, seed: () => T[]): Promise<T[]> {
-  const db = getD1();
+  const db = await getDb();
   if (db) {
     try {
       const val = await db.prepare("SELECT v FROM kv_store WHERE k = ?").bind(name).first<string>("v");
@@ -96,7 +154,7 @@ export async function readTable<T>(name: string, seed: () => T[]): Promise<T[]> 
 }
 
 export async function writeTable<T>(name: string, rows: T[]): Promise<void> {
-  const db = getD1();
+  const db = await getDb();
   if (db) {
     try {
       await db.prepare("INSERT OR REPLACE INTO kv_store (k, v) VALUES (?, ?)").bind(name, JSON.stringify(rows)).run();
@@ -135,7 +193,7 @@ export async function updateTable<T, R>(
   seed: () => T[],
   update: (rows: T[]) => { rows: T[]; result: R } | null,
 ): Promise<R | null> {
-  const db = getD1();
+  const db = await getDb();
   if (!db) return updateLocal(name, seed, update);
 
   for (let attempt = 0; attempt < 5; attempt++) {

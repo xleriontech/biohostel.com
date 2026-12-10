@@ -1,0 +1,26 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # La app se sirve en https://tropicalbiohostel.com/biohostels (subcarpeta)
+  RewriteBase /biohostels/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Variables de entorno opcionales (descomenta y completa, o usa src/config.local.php):
+# SetEnv SITE_URL "https://tropicalbiohostel.com/biohostels"
+# SetEnv DATABASE_URL "mysql://tropica5_USUARIO:CLAVE@127.0.0.1:3306/tropica5_tropical_db"
+# SetEnv ADMIN_SETUP_KEY "cambia-esta-clave"
+# SetEnv WOMPI_PUBLIC_KEY ""
+# SetEnv WOMPI_INTEGRITY_SECRET ""
+# SetEnv WOMPI_EVENTS_SECRET ""
+# SetEnv RESEND_API_KEY ""
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(json|sql|md)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
