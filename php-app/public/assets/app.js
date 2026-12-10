@@ -449,6 +449,15 @@
     tab.addEventListener("blur", scheduleClose);
   }
 
+  function bindBack() {
+    var btn = document.getElementById("backBtn");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      if (window.history.length > 1) window.history.back();
+      else location.href = "./";
+    });
+  }
+
   function bindReviews() {
     var box = document.getElementById("reviews");
     if (!box) return;
@@ -501,6 +510,7 @@
     bindLeads();
     bindPlanSim();
     bindEdgeTab();
+    bindBack();
   });
 
   window.BIO = { fmt: fmt, setCurrency: setCurrency, applyFilters: applyFilters };

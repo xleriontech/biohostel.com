@@ -88,11 +88,12 @@ final class Pages
             return;
         }
         echo '<div class="topbar">Alojamientos ecológicos en Colombia · RNT verificado · Reserva segura</div>';
-        echo '<header class="header"><div class="header-in">';
-        echo '<a class="brand" href=""><span class="brand-mark">' . self::brandMark(24) . '</span>Biohostels</a>';
+        echo '<header class="header"><div class="page header-in">';
+        echo '<button type="button" class="btn btn-ghost" id="backBtn" aria-label="Volver a la página anterior">← Volver</button>';
+        echo '<a class="brand" href=""><span class="brand-mark">' . self::brandMark(24) . '</span><span>Biohostels<span class="brand-tld">.com</span></span></a>';
         echo '<nav class="nav"><a href="">Explorar</a><a href="reserva">Reservar</a><a href="panel">Panel</a><a href="admin">Admin</a></nav>';
         echo '<div class="hactions"><button id="themeBtn" class="btn btn-ghost" aria-label="Cambiar tema">☾</button>';
-        echo '<select id="currencySelect" aria-label="Moneda"></select>';
+        echo '<select id="currencySelect" class="currency" aria-label="Moneda"></select>';
         if ($user !== null) echo '<a class="btn btn-ghost" href="panel">' . self::e($user['name']) . '</a>';
         else echo '<a class="btn btn-green" href="panel">Entrar</a>';
         echo '</div></div></header>';
